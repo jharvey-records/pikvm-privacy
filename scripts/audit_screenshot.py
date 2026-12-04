@@ -7,7 +7,8 @@ involved.
 It calls the same functions as the MCP server's redaction sidecar
 (python/redact_server.py), using the same PIKVM_* settings from .env or the
 environment. The raw capture stays in memory only; just the redacted JPEG is
-written to disk, and nothing is written if redaction fails.
+written to disk, and nothing is written if redaction fails. On Windows the image
+opens in the Photos app.
 
 Run with the redactor venv:
     npm run audit:screenshot -- [--style pixelate] [--out path.jpg] [--no-open]
@@ -80,7 +81,18 @@ def open_file(path: Path) -> None:
     # silently does nothing when handed one. resolve() expands it to the long path.
     path = path.resolve()
     if sys.platform == "win32":
-        os.startfile(path)  # noqa: S606 - opening a local file we just wrote
+        # Launch Photos through its own protocol handler rather than the .jpg file
+        # association: when .jpg has no working default app, os.startfile(path) does
+        # nothing and reports no error.
+        try:
+            os.startfile(f"ms-photos:viewer?fileName={path}")  # noqa: S606
+            return
+        except OSError:
+            pass
+        try:
+            os.startfile(path)  # noqa: S606 - opening a local file we just wrote
+        except OSError as err:
+            print(f"Could not open the image ({err}); it is saved at {path}", file=sys.stderr)
     elif sys.platform == "darwin":
         subprocess.run(["open", str(path)], check=False)
     else:
