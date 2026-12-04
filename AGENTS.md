@@ -4,7 +4,7 @@
 
 This project implements an MCP (Model Context Protocol) server that provides direct API access to PiKVM devices. This allows Claude Code and other MCP clients to control remote machines via PiKVM without going through browser automation.
 
-pikvm-privacy is a privacy-oriented fork of [PiKVM MCP Server](https://github.com/KultivatorConsulting/pikvm_mcp_server). Every screenshot returned to the client is first redacted by [cleanroom-ai/screenshot-redactor](https://github.com/cleanroom-ai/screenshot-redactor) (Apache-2.0, vendored as a git submodule), which runs locally in a Python sidecar process. There is no tool that returns an unredacted screenshot.
+pikvm-privacy is a privacy-oriented fork of [PiKVM MCP Server](https://github.com/KultivatorConsulting/pikvm_mcp_server). Every screenshot returned to the client is first redacted by [cleanroom-ai/screenshot-redactor](https://github.com/cleanroom-ai/screenshot-redactor) (Apache-2.0), via our fork [jharvey-records/screenshot-redactor](https://github.com/jharvey-records/screenshot-redactor) vendored as a git submodule,, which runs locally in a Python sidecar process. There is no tool that returns an unredacted screenshot.
 
 ## Why This Exists
 
@@ -43,7 +43,7 @@ pikvm-privacy/
 │   ├── audit_screenshot.py # `npm run audit:screenshot` - human-only: capture, redact, open locally
 │   └── audit-screenshot.mjs  # Launcher that runs audit_screenshot.py with the venv Python
 ├── vendor/
-│   └── screenshot-redactor/  # Git submodule: cleanroom-ai/screenshot-redactor (do not edit)
+│   └── screenshot-redactor/  # Git submodule: jharvey-records/screenshot-redactor (fork of cleanroom-ai's)
 ├── docs/skills/        # Human-readable skill guides (mirrors prompts)
 ├── package.json
 └── tsconfig.json
@@ -162,7 +162,7 @@ Implementation: `src/prompts/` (types.ts, tool-guides.ts, workflows.ts, skill-to
 - **Redaction sidecar**: `src/redactor/sidecar.ts` spawns `python/redact_server.py` as a long-lived child process and talks to it over JSON lines on stdin/stdout (stdout is reserved for responses; Python logging goes to stderr). `pikvm_load_model` starts it and runs a warmup that loads RapidOCR, GLiNER (`urchade/gliner_multi_pii-v1`) and YuNet (~12s once weights are cached, longer on first run; around 2 GB working set). Killing the process (`pikvm_release_model`) is the only way to free the models — the redactor has no unload API.
 - **Fail closed**: `pikvm_redacted_screenshot` captures at full resolution, redacts, then downscales if `maxWidth`/`maxHeight` were given. Any error (model not loaded, sidecar crash, timeout, bad response) results in a tool error, never the raw image. Warmup fails if GLiNER can't load unless `PIKVM_REDACTOR_USE_NER=false`.
 - **Redacted text**: `pikvm_get_redacted_text` reads `/api/streamer/snapshot?ocr=1` (PiKVM's Tesseract OCR, fetched as raw text so JSON-looking output isn't parsed) and sends it to the sidecar's `redact_text` op. That op reuses the vendored `rules.find_spans` + `ner.find_entities` per line (the same text path `pipeline.scan` uses per OCR row), plus a plain-text version of the "label-only line, value on next line" secret rule, and replaces each span with `[REDACTED <category>]`. Same fail-closed behaviour as screenshots: any error is a tool error, never the raw OCR text.
-- **Sidecar overrides of the vendored redactor**: `redact_server.py` replaces `pipeline._merge_line_spans` and `rules.find_spans` at import time (the submodule itself is never edited). (1) Upstream drops any NER span that overlaps a rule span; that left `Summers,` visible in `.../slayers/Summers, Buffy/1999/Performance Review.xlsx` because the random-token rule matched `Buffy/1999/Performance` and swallowed the NER hit. The override keeps every span not already fully covered, since redaction is a union of regions. (2) A deterministic rule (`PATH_SURNAME_FIRST`) redacts whole path/breadcrumb segments of the form `Surname, Firstname` (separators `/ \ > › » |`; first name may be lowercase because OCR misreads case). Expect some over-redaction of non-name segments like `/Reports, archive`. In `pikvm_get_redacted_text`, overlapping spans become one placeholder, e.g. `[REDACTED person/secrets]`.
+- **Redactor fork**: `vendor/screenshot-redactor` points at our fork [jharvey-records/screenshot-redactor](https://github.com/jharvey-records/screenshot-redactor), shared with the sibling projects computer-control-privacy and browser-automation-privacy. Detection fixes go in the fork's `python/redactor/` with tests in `python/tests/` (never as runtime patches in `redact_server.py`); push to the fork's `main`, then bump the submodule in all three projects. The fork's README lists its changes: whole labelled-secret values (`password: "abc;def"` — upstream stopped at `; , ' "`, leaving the rest visible), `Surname, Firstname` path segments, and NER spans kept when they overlap a rule span. Because spans may overlap, in `pikvm_get_redacted_text` overlapping spans become one placeholder, e.g. `[REDACTED person/secrets]`. Pull upstream with `git -C vendor/screenshot-redactor fetch upstream && git -C vendor/screenshot-redactor merge upstream/main` (add the `upstream` remote first in a fresh clone).
 - **No detected values in responses**: the sidecar returns only the redacted image or text and per-category counts; detected values are never sent back to the server or client.
 - **Raw screenshots stay internal**: `pikvm_auto_calibrate` still diffs raw captures to locate the cursor, but those images are never returned to the client. Do not add any code path that returns an unredacted capture or unredacted OCR text.
 - **Python 3.11+** is required for the sidecar (onnxruntime 1.30 has no 3.10 wheels). `npm run setup:redactor` creates `.venv-redactor`, which the server uses by default.
@@ -179,6 +179,6 @@ Test against a real PiKVM device:
 - See `CONTEXT.md` for background research
 - See `API_REFERENCE.md` for PiKVM API details
 - Upstream project: https://github.com/KultivatorConsulting/pikvm_mcp_server
-- Screenshot redactor: https://github.com/cleanroom-ai/screenshot-redactor
+- Screenshot redactor: https://github.com/jharvey-records/screenshot-redactor (fork of https://github.com/cleanroom-ai/screenshot-redactor)
 - PiKVM GitHub: https://github.com/pikvm/kvmd
 - MCP SDK: https://github.com/modelcontextprotocol

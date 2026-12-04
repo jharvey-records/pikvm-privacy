@@ -249,7 +249,7 @@ Common key codes for `pikvm_key` and `pikvm_shortcut`:
 ## Credits
 
 - [PiKVM MCP Server](https://github.com/KultivatorConsulting/pikvm_mcp_server) by Kultivator Consulting — the upstream project this fork is based on, including the auto-calibration feature.
-- [screenshot-redactor](https://github.com/cleanroom-ai/screenshot-redactor) by cleanroom-ai — the redaction pipeline, vendored as a git submodule at `vendor/screenshot-redactor`. Licensed under Apache-2.0.
+- [screenshot-redactor](https://github.com/cleanroom-ai/screenshot-redactor) by cleanroom-ai — the redaction pipeline, vendored as a git submodule at `vendor/screenshot-redactor` from our fork [jharvey-records/screenshot-redactor](https://github.com/jharvey-records/screenshot-redactor), which adds some detection fixes. Licensed under Apache-2.0.
 
 ## License
 

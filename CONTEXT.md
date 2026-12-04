@@ -98,7 +98,7 @@ The MCP server will need:
 
 TypeScript/Node.js was chosen for the implementation, using the official MCP SDK (`@modelcontextprotocol/sdk`), `undici` for HTTP requests, and `sharp` for screenshot dimension detection and resizing.
 
-Screenshot redaction uses [cleanroom-ai/screenshot-redactor](https://github.com/cleanroom-ai/screenshot-redactor) (Apache-2.0), vendored as a git submodule and run in a long-lived Python 3.11+ sidecar (`python/redact_server.py`) so its models (RapidOCR, GLiNER `urchade/gliner_multi_pii-v1`, YuNet) stay loaded between screenshots and text reads.
+Screenshot redaction uses [cleanroom-ai/screenshot-redactor](https://github.com/cleanroom-ai/screenshot-redactor) (Apache-2.0), vendored as a git submodule from our fork [jharvey-records/screenshot-redactor](https://github.com/jharvey-records/screenshot-redactor) and run in a long-lived Python 3.11+ sidecar (`python/redact_server.py`) so its models (RapidOCR, GLiNER `urchade/gliner_multi_pii-v1`, YuNet) stay loaded between screenshots and text reads.
 
 ## Research Sources
 
