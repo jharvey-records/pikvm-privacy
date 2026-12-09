@@ -1,3 +1,5 @@
+> **This repository has moved.** It is now the `pikvm-privacy/` folder of [tools-private-remote-access](https://dev.azure.com/recordpoint/PS%20Tools/_git/tools-private-remote-access?path=/pikvm-privacy), which shares one screenshot-redactor submodule, sidecar and venv across the private remote-access tools. This repository is archived and no longer updated.
+
 # pikvm-privacy
 
 A privacy-oriented fork of [PiKVM MCP Server](https://github.com/KultivatorConsulting/pikvm_mcp_server) by Kultivator Consulting. Every screenshot the AI sees is first passed through [cleanroom-ai/screenshot-redactor](https://github.com/cleanroom-ai/screenshot-redactor), which blacks out secrets, personal data and faces before the image leaves the server. See [Privacy](#privacy) below.
